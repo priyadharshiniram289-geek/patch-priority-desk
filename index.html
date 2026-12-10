@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patch Priority Desk · Weekly emergency patch slots</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0f2233; --muted:#5b6b7a; --line:#e3e9ef; --bg:#f3f6fa; --card:#ffffff;
+    --navy:#14254a; --teal:#2b5fb8; --sky:#e8effb;
+    --l0:#15803d; --l0-bg:#e8f6ed;      /* Monitor */
+    --l1:#b45309; --l1-bg:#fdf3e2;      /* Patch next cycle */
+    --l2:#c81e1e; --l2-bg:#fdeaea;      /* Patch this week */
+    --esc:#5b3cc4; --esc-bg:#f1ebff;
+    --radius:16px; --shadow:0 1px 2px rgba(15,34,51,.06),0 6px 20px rgba(15,34,51,.06);
+  }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
+  a{color:var(--teal)} .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+  header{background:linear-gradient(135deg,#14254a 0%,#1d3a73 60%,#2b5fb8 100%);color:#fff}
+  .hdr{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:26px 0 46px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.14);display:grid;place-items:center}
+  .brand h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-.02em} .brand p{margin:2px 0 0;opacity:.85;font-size:14px}
+  .hdr-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .updated{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:8px 14px;font-size:13px;line-height:1.35}
+  .updated b{display:block;font-size:15px}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;border-radius:999px}
+  .pill .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+  .pill.live{background:#d9f7e4;color:#0d6b33} .pill.part{background:#fff1d6;color:#8a4b00} .pill.load{background:#e6eef5;color:#33536d}
+  .pill.load .dot{animation:pulse 1s infinite} @keyframes pulse{50%{opacity:.25}}
+  .btn{appearance:none;border:0;cursor:pointer;font:inherit;font-weight:700;border-radius:12px;padding:11px 18px;display:inline-flex;align-items:center;gap:8px}
+  .btn:active{transform:scale(.97)} .btn:disabled{opacity:.6;cursor:wait}
+  .btn-refresh{background:#fff;color:var(--navy);box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  .btn-refresh.spin svg{animation:spin .9s linear infinite} @keyframes spin{to{transform:rotate(360deg)}}
+  .btn-primary{background:var(--teal);color:#fff} .btn-light{background:var(--sky);color:var(--navy)}
+  main{margin-top:-26px;position:relative;padding-bottom:40px} section{margin-bottom:24px}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
+  .panel{padding:20px} h2{font-size:19px;margin:0 0 4px;letter-spacing:-.01em} .sub{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+  .banner{border-radius:14px;padding:12px 16px;margin-bottom:12px;display:flex;gap:10px;align-items:flex-start;font-size:14px}
+  .banner.warn{background:#fff6e5;color:#7a4300;border:1px solid #fde2b0} .banner.err{background:#fdeaea;color:#8e1616;border:1px solid #f6c7c7}
+  .banner.reh{background:#fff;color:#3b2a6b;border:1px solid #e4dcff;border-left:5px solid #6d4fd8;box-shadow:var(--shadow)}
+  .banner.info{background:#fff;color:#33536d;border:1px solid var(--line);border-left:5px solid var(--teal)}
+  .tabs{position:sticky;top:0;z-index:20;display:flex;gap:6px;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);border-radius:16px;padding:6px;margin-bottom:18px;overflow-x:auto}
+  .tabs button{flex:1;min-width:max-content;border:0;background:transparent;font:inherit;font-weight:700;font-size:14.5px;color:var(--muted);padding:11px 16px;border-radius:11px;cursor:pointer}
+  .tabs button:hover{background:#f3f7fa;color:var(--navy)} .tabs button.on{background:var(--navy);color:#fff}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .tile{padding:18px 20px} .tile .num{font-size:40px;font-weight:800;line-height:1} .tile .lbl{font-weight:700;font-size:15px} .tile .hint{color:var(--muted);font-size:13px}
+  .t2 .num{color:var(--l2)} .t1 .num{color:var(--l1)} .t0 .num{color:var(--l0)}
+  .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .slot{padding:16px 18px;border-left:5px solid var(--l2)} .slot.free{border-left-color:#cbd5e1}
+  .slot .n{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)} .slot b{font-size:17px;display:block;margin:2px 0}
+  .slot .why{font-size:13px;color:#3a4a58}
+  .act{display:flex;gap:14px;align-items:flex-start;padding:12px 16px;border-radius:14px;margin-bottom:10px}
+  .act .tag{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:5px 10px;border-radius:9px;white-space:nowrap;min-width:120px;text-align:center}
+  .act .what{color:#3a4a58;font-size:14px;margin-top:2px}
+  .act.a2{background:var(--l2-bg)} .act.a2 .tag{background:var(--l2);color:#fff}
+  .act.esc{background:var(--esc-bg)} .act.esc .tag{background:var(--esc);color:#fff}
+  .act.a1{background:var(--l1-bg)} .act.a1 .tag{background:var(--l1);color:#fff}
+  .act.a0{background:var(--l0-bg)} .act.a0 .tag{background:var(--l0);color:#fff}
+  .deadline{background:var(--sky);color:var(--navy);font-weight:700;font-size:13px;padding:6px 12px;border-radius:999px}
+  .todo-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .glance{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;min-width:980px}
+  .glance th{text-align:left;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line)}
+  .glance td{padding:12px 10px;border-bottom:1px solid #eef2f5;vertical-align:top}
+  .glance tr td:first-child{border-left:5px solid var(--lvl)}
+  tr.l0{--lvl:var(--l0);--lvlbg:var(--l0-bg)} tr.l1{--lvl:var(--l1);--lvlbg:var(--l1-bg)} tr.l2{--lvl:var(--l2);--lvlbg:var(--l2-bg)}
+  .badge{background:var(--lvlbg);color:var(--lvl);font-weight:800;font-size:12px;letter-spacing:.04em;padding:6px 10px;border-radius:10px;text-transform:uppercase;white-space:nowrap;display:inline-block}
+  .pname{font-weight:700;font-size:15px} .psub{color:var(--muted);font-size:12.5px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .chip{font-size:11.5px;font-weight:600;border-radius:999px;padding:3px 9px;background:#eef3f7;color:#33536d;white-space:nowrap}
+  .chip.kev{background:var(--l2-bg);color:#a11b1b} .chip.rans{background:#2b0a0a;color:#fff} .chip.reh{background:#f1ebff;color:#4a2a8f}
+  .chip.esc{background:var(--esc-bg);color:var(--esc)} .chip.hold{background:#fff1d6;color:#8a4b00}
+  .flaw{font-size:12.5px;padding:6px 8px;border-radius:9px;background:#f6f8fb;margin-bottom:5px}
+  .flaw b{font-size:12.5px} .flaw .k{color:#a11b1b;font-weight:700}
+  .cmp{font-size:12.5px} .cmp .over{color:var(--l2);font-weight:700} .cmp .under{color:var(--l0);font-weight:700}
+  details.work summary{cursor:pointer;font-weight:600;color:var(--teal);font-size:13px}
+  details.work ol{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:#33404c}
+  .note{font-size:12.5px;color:#5a3b10;background:#fff8eb;border-radius:8px;padding:4px 8px;margin-top:6px}
+  .decrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:10px 0}
+  .decin{border:1px solid #cfd9e2;border-radius:12px;padding:11px 13px;font:inherit;outline:none} textarea.decin{width:100%;resize:vertical}
+  .radio{display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}
+  .logitem{background:#f7fafc;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13px}
+  .logitem .lh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:700} .lt{color:var(--muted);font-weight:500;font-size:12px}
+  .ask{padding:20px} .quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .quick button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:13.5px;cursor:pointer;color:var(--navy);font-weight:600}
+  .quick button:hover{background:var(--sky)}
+  .convo{margin:4px 0 12px;display:flex;flex-direction:column;gap:12px;height:480px;overflow-y:auto;background:#f3f6fa;border:1px solid var(--line);border-radius:14px;padding:16px}
+  .chat-empty{margin:auto;color:var(--muted);font-size:14px;text-align:center}
+  .q{align-self:flex-end;background:var(--navy);color:#fff;border-radius:14px 14px 4px 14px;padding:10px 14px;max-width:80%}
+  .a{background:#fff;border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:14px 16px;max-width:92%}
+  .a p{margin:6px 0} .a ul,.a ol{margin:6px 0;padding-left:20px} .a h4{margin:10px 0 4px;font-size:14.5px}
+  .a .foot{margin-top:10px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}
+  .typing{color:var(--muted);font-style:italic}
+  .askrow{display:flex;gap:10px} .askrow input{flex:1;border:1px solid #cfd9e2;border-radius:12px;padding:13px 14px;font:inherit;font-size:15px;outline:none}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .big3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px} .big3 .tile .num{color:var(--navy);font-size:34px}
+  .barrow{display:grid;grid-template-columns:210px 1fr 74px;align-items:center;gap:8px;font-size:13px;margin-bottom:6px}
+  .barrow .b{height:10px;border-radius:99px;background:#dde6f3} .barrow .b i{display:block;height:100%;border-radius:99px;background:var(--teal)}
+  .barrow.crit .b i{background:var(--l2)}
+  .srctbl{width:100%;border-collapse:collapse;font-size:13.5px}
+  .srctbl th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid var(--line)}
+  .srctbl td{padding:9px 10px;border-bottom:1px solid #f0f3f6;vertical-align:top}
+  .ok{color:var(--l0);font-weight:700} .bad{color:var(--l2);font-weight:700}
+  .limitbox{background:#fff8eb;border:1px solid #fde2b0;border-radius:14px;padding:12px 14px;margin-top:14px;font-size:13.5px;color:#5a3b10}
+  .limitbox b{color:#7a4300}
+  footer{color:var(--muted);font-size:12.5px;text-align:center;padding:10px 0 30px}
+  footer .disc{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;color:var(--ink);font-weight:600;margin-bottom:8px}
+  @media (max-width:860px){.tiles,.slots,.two,.big3{grid-template-columns:1fr} .barrow{grid-template-columns:130px 1fr 60px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hdr">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></div>
+      <div><h1>Patch Priority Desk</h1><p>This week's emergency patch slots · Decision Policy v1.0 · typical Irish retail bank</p></div>
+    </div>
+    <div class="hdr-right">
+      <div class="updated"><span id="statusPill" class="pill load"><span class="dot"></span>Loading</span>
+        <b id="lastUpdated">Reading live data…</b><span id="lastUpdatedSub">Every number is read fresh from its source</span></div>
+      <button id="refreshBtn" class="btn btn-refresh" title="Read every source again now">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Refresh live data</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="banners"></div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="week" class="on">🛡️ This week</button>
+    <button data-tab="decide">✍️ Decide &amp; sign</button>
+    <button data-tab="ask">💬 Ask</button>
+    <button data-tab="bigdata">📊 What the big data says</button>
+  </nav>
+
+  <div class="tab" id="tab-week">
+    <section><div class="tiles">
+      <div class="card tile t2"><div class="num" id="n2">–</div><div class="lbl">Patch this week</div><div class="hint">Uses one of the 3 emergency slots</div></div>
+      <div class="card tile t1"><div class="num" id="n1">–</div><div class="lbl">Patch next cycle</div><div class="hint">Next monthly patch window</div></div>
+      <div class="card tile t0"><div class="num" id="n0">–</div><div class="lbl">Monitor</div><div class="hint">No action this week</div></div>
+    </div></section>
+    <section>
+      <h2>The 3 emergency slots</h2>
+      <p class="sub">Policy rule 6: three slots a week, one product each. Flaws on the CISA known-exploited list first, then the highest EPSS.</p>
+      <div class="slots" id="slots"></div>
+    </section>
+    <section><div class="card panel">
+      <div class="todo-head"><h2>What to do this week</h2><span style="display:flex;gap:8px;flex-wrap:wrap"><span class="deadline">⏰ Head of Operations approves by Monday 10:00</span><button class="btn btn-primary" style="padding:7px 14px" onclick="showTab('decide')">Decide &amp; sign →</button></span></div>
+      <div id="todo"></div>
+    </div></section>
+    <section><div class="card panel">
+      <h2>All 8 products at a glance</h2>
+      <p class="sub">Only the flaws in each product's <code>open_cves</code> cell are judged. History = exploitation rate of the flaw's group (flaw type × severity) in 305,101 mature NVD flaws. EPSS = a model's estimate of the chance of exploitation in the next 30 days.</p>
+      <div style="overflow-x:auto"><table class="glance" id="glance"></table></div>
+      <p class="sub" id="srcline" style="margin-top:12px"></p>
+    </div></section>
+  </div>
+
+  <div class="tab" id="tab-decide" hidden>
+    <section><div class="card panel">
+      <div class="todo-head"><h2>Head of Operations' decision</h2><span class="sub" style="margin:0">Policy rule 1: the tool recommends; a person decides and records the reason</span></div>
+      <div id="decPlan"></div>
+      <div class="decrow">
+        <input id="decName" class="decin" placeholder="Head of Operations – full name" autocomplete="name" style="min-width:240px">
+        <label class="radio"><input type="radio" name="decType" value="Approved" checked> Approve</label>
+        <label class="radio"><input type="radio" name="decType" value="Approved with changes"> Approve with changes</label>
+        <label class="radio"><input type="radio" name="decType" value="Rejected"> Reject</label>
+      </div>
+      <textarea id="decReason" class="decin" rows="2" placeholder="Reason / changes (required unless you approve as recommended). Decide every escalation listed above."></textarea>
+      <div class="decrow">
+        <button class="btn btn-primary" id="decSign">Sign this week's plan</button>
+        <button class="btn btn-light" id="decCsv">Download log (CSV)</button>
+        <span id="decMsg" style="font-size:13.5px;font-weight:600"></span>
+      </div>
+      <div id="decLog" style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px"></div>
+    </div></section>
+  </div>
+
+  <div class="tab" id="tab-ask" hidden>
+    <section><div class="card ask">
+      <h2>Ask Patch Priority Desk</h2>
+      <p class="sub">Ask in plain English. Every question re-reads the Sheet, EPSS and the CISA list; the code applies the policy and the AI explains the result.</p>
+      <div class="quick">
+        <button data-q="What should we patch this week?">What should we patch this week?</button>
+        <button data-q="Why is Oracle Database at Monitor?">Why is Oracle Database at Monitor?</button>
+        <button data-q="Why didn't NetScaler Gateway get a slot?">Why didn't NetScaler get a slot?</button>
+        <button data-q="Which flaw types are most often exploited?">Which flaw types are most often exploited?</button>
+        <button data-q="Do the vendors with the most flaws get attacked the most?">Do vendors with the most flaws get attacked most?</button>
+        <button data-q="How do I install the FortiOS patch?">How do I install the FortiOS patch?</button>
+      </div>
+      <div class="convo" id="convo"><div class="chat-empty" id="chatEmpty">💬 Ask a question below, or tap one of the quick questions above.</div></div>
+      <form class="askrow" id="askForm"><input id="askInput" placeholder="e.g. Why is SharePoint in slot 2?" autocomplete="off" maxlength="600"><button class="btn btn-primary" type="submit">Ask</button></form>
+    </div></section>
+  </div>
+
+  <div class="tab" id="tab-bigdata" hidden>
+    <section><div class="card panel">
+      <h2>What 305,101 mature security flaws teach us</h2>
+      <p class="sub" id="bdSource">Loading the stored summary…</p>
+      <div class="big3" id="bdTiles"></div>
+    </div></section>
+    <section><div class="two">
+      <div class="card panel"><h2>Which flaw types get exploited</h2><p class="sub">Share of each flaw group (type × severity, ≥ 200 mature flaws) that appears on the CISA list. Red = Critical.</p><div id="bdGroups"></div></div>
+      <div class="card panel"><h2>Severity alone misleads</h2><p class="sub">Exploitation rate by severity band, and Critical groups that are rarely exploited.</p><div id="bdBands"></div></div>
+    </div></section>
+    <section><div class="two">
+      <div class="card panel"><h2>Most flaws ≠ most attacked</h2><p class="sub">Vendors ranked by number of flaws vs number on the CISA list (all non-rejected NVD flaws).</p><div style="overflow-x:auto"><table class="srctbl" id="bdVendors"></table></div></div>
+      <div class="card panel"><h2>The Patch Tuesday rhythm</h2><p class="sub">When flaws are published (all non-rejected NVD flaws).</p><div id="bdWeek"></div></div>
+    </div></section>
+    <div class="limitbox"><b>⚠️ Limits.</b> The CISA list began in Nov 2021 and holds only confirmed cases, so it undercounts exploitation, especially of older flaws. Flaws newer than 12 months are left out of the rates because they have not had time to be listed. A group's rate belongs to the flaw group across all vendors, not to one product.</div>
+  </div>
+
+  <section style="margin-top:24px">
+    <details class="card panel">
+      <summary style="cursor:pointer;font-weight:700;color:var(--navy)">Data sources and exact read times (for audit)</summary>
+      <p class="sub" style="margin-top:10px">Nothing on this page is typed in: each source is read live at the moment shown, and the stored summary was computed once from the full NVD file.</p>
+      <div style="overflow-x:auto"><table class="srctbl" id="srcTbl"></table></div>
+      <p class="sub" id="usageLine" style="margin-top:14px">AI usage this session: no questions asked yet.</p>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <div class="disc">AI can make mistakes; a person makes the final decision.</div><br>
+  Flaw history: <a href="https://nvd.nist.gov/vuln/data-feeds" target="_blank" rel="noopener">NIST National Vulnerability Database</a> (public domain) ·
+  Exploited list: <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener">CISA Known Exploited Vulnerabilities Catalog</a> ·
+  EPSS: <a href="https://www.first.org/epss/" target="_blank" rel="noopener">FIRST.org Exploit Prediction Scoring System</a><br>
+  Bank Sheet values are fictional. The open_cves backlog is illustrative: the CVE IDs and EPSS values are real, but the products and flaws were chosen so each policy rule is exercised. · BDAIB Final Project
+</footer>
+
+<script>
+/* =====================================================================
+   SETTINGS – the only lines to edit. No key here: the AI key lives on the
+   server (Apps Script Script Properties), never in this page.
+   ===================================================================== */
+const CONFIG = {
+  API_URL: "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE",   // ends in /exec
+  SHEET_VIEW_URL: "PASTE_YOUR_GOOGLE_SHEET_LINK_HERE",   // for the audit table link only
+  SUMMARY_URL: "tool_summary.json"                       // stored summary, same GitHub repo
+};
+const LEVELS = ["Monitor","Patch next cycle","Patch this week"];
+const state = {history:[], usage:{questions:0,inTok:0,outTok:0}};
+const $ = id => document.getElementById(id);
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtTime = s => s ? new Intl.DateTimeFormat("en-IE",{timeZone:"Europe/Dublin",weekday:"short",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(new Date(s)) : "–";
+const fmtShort = s => s ? new Intl.DateTimeFormat("en-IE",{timeZone:"Europe/Dublin",hour:"2-digit",minute:"2-digit"}).format(new Date(s)) : "–";
+const pct = (x,d=2) => (x==null||isNaN(x)) ? "–" : (x*100).toFixed(d)+"%";
+const num = x => Number(x).toLocaleString("en-IE");
+const pn = p => (p.vendor+" "+p.product).replace(/_/g," ");   // display name; NVD names keep their underscores in the data
+
+/* ---------------- Talking to the server ---------------- */
+async function api(payload, ms=60000){
+  if(!/^https:\/\/script\.google\.com\//.test(CONFIG.API_URL)) throw new Error("the server link is not set in the page settings (CONFIG.API_URL)");
+  const c = new AbortController(); const t = setTimeout(()=>c.abort(), ms);
+  try{
+    // text/plain avoids a CORS preflight, which Apps Script cannot answer
+    const r = await fetch(CONFIG.API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload),signal:c.signal});
+    if(!r.ok) throw new Error("server returned HTTP "+r.status);
+    return await r.json();
+  }catch(e){ throw new Error(e.name==="AbortError" ? "no reply after "+Math.round(ms/1000)+" seconds" : e.message); }
+  finally{ clearTimeout(t); }
+}
+
+async function refreshAll(){
+  const btn=$("refreshBtn"); btn.classList.add("spin"); btn.disabled=true;
+  setPill("load","Loading"); $("lastUpdated").textContent="Reading live data…";
+  try{
+    const P = await api({action:"plan"});
+    if(P.error) throw new Error(P.error);
+    state.plan=P; state.err=null;
+  }catch(e){ state.err=e.message; }
+  render();
+  btn.classList.remove("spin"); btn.disabled=false;
+}
+async function loadSummary(){
+  try{ const r=await fetch(CONFIG.SUMMARY_URL+"?_="+Date.now(),{cache:"no-store"}); state.summary=await r.json(); renderBigData(); }
+  catch(e){ $("bdSource").textContent="The stored summary could not be read: "+e.message; }
+}
+function setPill(cls,txt){ const p=$("statusPill"); p.className="pill "+cls; p.innerHTML='<span class="dot"></span>'+txt; }
+
+/* ---------------- Rendering: this week ---------------- */
+function render(){
+  const P=state.plan;
+  let b="";
+  if(state.err) b+=`<div class="banner err">⚠️ <div><b>Live plan not available:</b> ${esc(state.err)}. Nothing below is current; do not use it to decide.</div></div>`;
+  if(!P){ $("banners").innerHTML=b; setPill("part","Not live"); $("lastUpdated").textContent="Not read"; return; }
+  const partial = P.plan_flags.length>0;
+  $("lastUpdated").textContent="Last updated "+fmtTime(P.computed_at);
+  $("lastUpdatedSub").textContent= partial ? "Some sources could not be read – see notes below" : "Sheet, EPSS and CISA list read live just now";
+  setPill(partial?"part":"live", partial?"Partly live":"Live");
+  P.plan_flags.forEach(f=>b+=`<div class="banner ${/escalate/.test(f)?"err":"warn"}">⚠️ <div>${esc(f)}</div></div>`);
+  const reh=P.products.filter(p=>p.rehearsal);
+  if(reh.length) b+=`<div class="banner reh">🧪 <div><b>Rehearsal values in use</b> · ${reh.map(p=>esc(pn(p))).join(", ")} ${reh.length>1?"are":"is"} using test values from the Sheet's rehearsal columns, not live data.</div></div>`;
+  b+=`<div class="banner info">ℹ️ <div>Bank settings in the Sheet are fictional. <b>The open_cves backlog is illustrative:</b> the CVE IDs and EPSS values are real, but the products and flaws were chosen so each policy rule is exercised.</div></div>`;
+  $("banners").innerHTML=b;
+
+  [0,1,2].forEach(l=>$("n"+l).textContent=P.products.filter(p=>p.level===l).length);
+  const bySlot = P.products.filter(p=>p.slot).sort((a,b)=>a.slot-b.slot);
+  $("slots").innerHTML=[1,2,3].map(i=>{const p=bySlot.find(x=>x.slot===i);
+    return p?`<div class="card slot"><div class="n">Slot ${i}</div><b>${esc(pn(p))}</b><div class="why">${esc(slotWhy(p))}</div></div>`
+            :`<div class="card slot free"><div class="n">Slot ${i}</div><b>Free</b><div class="why">No further product qualifies.</div></div>`;}).join("");
+
+  // What to do
+  const name = p=>`<b>${esc(pn(p))}</b>${p.rehearsal?' <span class="chip reh">rehearsal</span>':""}`;
+  let todo="";
+  bySlot.forEach(p=>todo+=`<div class="act a2"><span class="tag">Slot ${p.slot}</span><div>${name(p)} <span class="psub">${esc(p.product_type)}</span><div class="what">${esc(slotWhy(p))}</div></div></div>`);
+  P.products.filter(p=>p.flags.some(f=>/^escalate/.test(f))).forEach(p=>todo+=`<div class="act esc"><span class="tag">Escalate</span><div>${name(p)}<div class="what">${p.flags.filter(f=>/^escalate/.test(f)).map(esc).join("; ")} — ${esc(p.reasons[p.reasons.length-1])}</div></div></div>`);
+  P.products.filter(p=>p.level===1 && !p.flags.some(f=>/^escalate/.test(f))).forEach(p=>todo+=`<div class="act a1"><span class="tag">Next cycle</span><div>${name(p)}<div class="what">${esc(p.reasons[p.reasons.length-1])}</div></div></div>`);
+  const mon=P.products.filter(p=>p.level===0);
+  if(mon.length) todo+=`<div class="act a0"><span class="tag">Monitor</span><div><b>${mon.map(p=>esc(pn(p))).join(", ")}</b><div class="what">No action this week.${mon.some(p=>/^hold/.test(p.note_effect))?" Includes a product moved down by a hold: note.":""}</div></div></div>`;
+  $("todo").innerHTML=todo;
+
+  // At a glance
+  const A=P.thresholds.a, B=P.thresholds.b;
+  $("glance").innerHTML=`<tr><th>Product</th><th>Recommendation</th><th>Open flaws (live)</th><th>History vs A</th><th>EPSS vs B</th><th>Sheet settings &amp; note</th></tr>`+
+    P.products.map(p=>{
+      const flaws=p.flaws.map(f=>`<div class="flaw"><b>${esc(f.cve)}</b> · ${esc(f.cwe||"?")} × ${esc(f.severity||"?")}${f.cvss!=null?" ("+f.cvss+")":""}<br>
+        history ${pct(f.history_rate)}${/fallback|not in/.test(f.rate_basis)?' <span class="psub">(band rate)</span>':""} · EPSS ${f.epss_used!=null?Number(f.epss_used).toFixed(4):"–"}${/REHEARSAL/.test(f.epss_source)?' <span class="chip reh">rehearsal</span>':""}
+        ${f.on_kev?`<br><span class="k">On CISA list since ${esc(f.kev_date_added)}</span>${f.kev_ransomware?' <span class="chip rans">ransomware</span>':""}`:""}</div>`).join("");
+      const hist = p.history_rate==null?"–":`<span class="${p.history_rate>=A?"over":"under"}">${pct(p.history_rate)}</span> ${p.history_rate>=A?"≥":"<"} ${pct(A)}`;
+      const ep = `<span class="${p.max_epss>B?"over":"under"}">${Number(p.max_epss).toFixed(4)}</span> ${p.max_epss>B?">":"≤"} ${B.toFixed(4)}`;
+      const chips=[p.internet_facing?'<span class="chip">internet-facing</span>':'<span class="chip">internal</span>',
+        p.change_freeze?`<span class="chip esc">change freeze${/REHEARSAL/.test(p.freeze_source)?" (rehearsal)":""}</span>`:"",
+        ...p.flags.map(f=>`<span class="chip ${/^escalate/.test(f)?"esc":""}">${esc(f)}</span>`)].join("");
+      return `<tr class="l${p.level}">
+        <td><div class="pname">${esc(pn(p))}</div><div class="psub">${esc(p.product_id)} · ${esc(p.product_type)}</div>
+          ${p.history_product?`<div class="psub" style="margin-top:6px">All-time: ${num(p.history_product.n_flaws)} flaws, ${p.history_product.n_kev} on CISA list</div>`:""}</td>
+        <td><span class="badge">${esc(p.level_name)}</span>${p.slot?`<div class="psub" style="margin-top:6px">Slot ${p.slot}</div>`:p.rank?`<div class="psub" style="margin-top:6px">Ranked ${p.rank}</div>`:""}
+          <details class="work"><summary>Show working</summary><ol>${p.reasons.map(r=>`<li>${esc(r)}</li>`).join("")}</ol></details></td>
+        <td style="min-width:260px">${flaws||"–"}</td>
+        <td class="cmp">${hist}</td><td class="cmp">${ep}</td>
+        <td><div class="chips">${chips}</div>${p.notes?`<div class="note">${/^hold/.test(p.note_effect)?"⏸ ":"📝 "}${esc(p.notes)}<br><span class="psub">${esc(p.note_effect)}</span></div>`:""}</td></tr>`;
+    }).join("");
+  const s=P.sources;
+  $("srcline").innerHTML=`Sheet read ${fmtShort(s.sheet.read_at)} · EPSS ${s.epss.ok?"for "+esc(s.epss.date)+", read "+fmtShort(s.epss.read_at):"<b>not available</b>"} · CISA list ${s.kev.ok?"v"+esc(s.kev.catalog_version)+", read "+fmtShort(s.kev.read_at):"<b>not available</b>"} · History: NVD snapshot ${esc(s.summary.snapshot_date)} · Threshold A ${pct(A)} (75th percentile of flaw-group rates) · Threshold B ${B.toFixed(4)} (90th percentile)`;
+
+  // Audit table
+  $("srcTbl").innerHTML=`<tr><th>Source</th><th>Status</th><th>Read at (Dublin)</th><th>What it gives</th></tr>
+    <tr><td>${/^https/.test(CONFIG.SHEET_VIEW_URL)?`<a href="${esc(CONFIG.SHEET_VIEW_URL)}" target="_blank" rel="noopener">Bank Google Sheet</a>`:"Bank Google Sheet"} (published CSV)</td><td class="ok">Read</td><td>${fmtTime(s.sheet.read_at)}</td><td>${s.sheet.rows} products: open flaws, settings, notes, rehearsal values (fictional)</td></tr>
+    <tr><td><a href="https://api.first.org/data/v1/epss" target="_blank" rel="noopener">FIRST.org EPSS API</a></td><td class="${s.epss.ok?"ok":"bad"}">${s.epss.ok?"Read":"Not read"}</td><td>${fmtTime(s.epss.read_at)}</td><td>${s.epss.ok?"Scores for "+esc(s.epss.date)+" (updated daily)":esc(s.epss.error)}</td></tr>
+    <tr><td><a href="${esc(s.kev.url||"https://www.cisa.gov/known-exploited-vulnerabilities-catalog")}" target="_blank" rel="noopener">CISA Known Exploited Vulnerabilities</a></td><td class="${s.kev.ok?"ok":"bad"}">${s.kev.ok?"Read":"Not read"}</td><td>${fmtTime(s.kev.read_at)}</td><td>${s.kev.ok?`Catalogue v${esc(s.kev.catalog_version)} · ${num(s.kev.count)} entries · ${s.kev.added_last_30_days} added in the last 30 days (no fixed schedule)`:esc(s.kev.error)}</td></tr>
+    <tr><td>Stored summary (tool_summary.json)</td><td class="ok">Stored</td><td>${fmtTime(s.summary.read_at)}</td><td>Computed once from the NVD snapshot of ${esc(s.summary.snapshot_date)}: ${num(s.summary.counts.n_flaws)} mature flaws, ${num(s.summary.counts.n_kev)} on CISA list, ${s.summary.counts.n_groups_kept} flaw groups kept</td></tr>`;
+  renderDecision();
+}
+function slotWhy(p){
+  const k=p.flaws.filter(f=>f.on_kev);
+  return (k.length?`On CISA list (${k.map(f=>f.cve).join(", ")})${p.ransomware?", known ransomware use":""}`:"Moved up by EPSS")+` · EPSS ${Number(p.max_epss).toFixed(4)}${p.internet_facing?" · internet-facing":""}`;
+}
+
+/* ---------------- Decide & sign (policy rule 1) ---------------- */
+function renderDecision(){
+  const P=state.plan; if(!P) return;
+  $("decPlan").innerHTML=`<p class="sub">Recommended plan (data read ${fmtTime(P.computed_at)}):</p>`+
+    [2,1,0].map(l=>`<div class="act a${l}"><span class="tag">${LEVELS[l]}</span><div><b>${P.products.filter(p=>p.level===l).map(p=>esc(pn(p))+(p.slot?" (slot "+p.slot+")":"")).join(", ")||"none"}</b></div></div>`).join("")+
+    (P.products.some(p=>p.flags.some(f=>/^escalate/.test(f)))?`<div class="act esc"><span class="tag">Your call</span><div>${P.products.filter(p=>p.flags.some(f=>/^escalate/.test(f))).map(p=>`<b>${esc(pn(p))}</b>: ${p.flags.filter(f=>/^escalate/.test(f)).map(esc).join("; ")}`).join("<br>")}</div></div>`:"");
+  renderLog();
+}
+const readLog=()=>{try{return JSON.parse(localStorage.getItem("ppd_log")||"[]");}catch(e){return [];}};
+function renderLog(){
+  const log=readLog();
+  $("decLog").innerHTML=log.length?log.slice().reverse().map(e=>`<div class="logitem"><div class="lh"><span>${esc(e.decision)} · ${esc(e.signed_by)}</span><span class="lt">${esc(e.signed_at)}</span></div>
+    <div>Recommended slots: ${esc(e.recommended_slots||"none")} · Escalations: ${esc(e.escalations||"none")}</div>${e.reason?`<div>Reason: ${esc(e.reason)}</div>`:""}<div class="lt">Data read ${esc(e.data_read_at)}${e.rehearsal?" · rehearsal values in use":""}</div></div>`).join(""):'<span class="sub">No decisions signed in this browser yet.</span>';
+}
+function signDecision(){
+  const msg=$("decMsg"); msg.style.color="var(--l2)";
+  const P=state.plan, name=$("decName").value.trim(), type=document.querySelector('input[name="decType"]:checked').value, reason=$("decReason").value.trim();
+  if(!P){msg.textContent="Live plan not loaded yet.";return;}
+  if(!name){msg.textContent="Please enter your full name.";return;}
+  const esc_=P.products.filter(p=>p.flags.some(f=>/^escalate/.test(f)));
+  if(type!=="Approved" && !reason){msg.textContent="Please give a reason.";return;}
+  if(esc_.length && !reason){msg.textContent="There are escalations: please record your decision on each in the reason box.";return;}
+  const e={signed_at:fmtTime(new Date()),signed_by:name,decision:type,
+    recommended_slots:P.products.filter(p=>p.slot).sort((a,b)=>a.slot-b.slot).map(p=>pn(p)).join("; "),
+    escalations:esc_.map(p=>pn(p)+": "+p.flags.filter(f=>/^escalate/.test(f)).join(", ")).join("; "),
+    reason, data_read_at:fmtTime(P.computed_at), rehearsal:P.products.some(p=>p.rehearsal)};
+  const log=readLog(); log.push(e); try{localStorage.setItem("ppd_log",JSON.stringify(log));}catch(err){}
+  msg.style.color="var(--l0)"; msg.textContent="✓ Signed at "+e.signed_at+" (saved in this browser)"; $("decReason").value=""; renderLog();
+}
+function downloadLog(){
+  const log=readLog(); if(!log.length){$("decMsg").textContent="Nothing signed yet.";return;}
+  const cols=["signed_at","signed_by","decision","recommended_slots","escalations","reason","data_read_at","rehearsal"];
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([[cols.join(","),...log.map(e=>cols.map(c=>q(e[c])).join(","))].join("\n")],{type:"text/csv"}));
+  a.download="patch_priority_decision_log.csv"; a.click();
+}
+
+/* ---------------- Ask (code computes, the brain explains) ---------------- */
+function mdToHtml(s){
+  const lines=esc(s).split(/\n/); let out="",list=null;
+  const inline=t=>t.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\*(.+?)\*/g,"<i>$1</i>");
+  const close=()=>{if(list){out+=`</${list}>`;list=null;}};
+  lines.forEach(l=>{const t=l.trim();
+    if(/^#{1,6}\s/.test(t)){close();out+=`<h4>${inline(t.replace(/^#+\s/,""))}</h4>`;}
+    else if(/^[-*•]\s/.test(t)){if(list!=="ul"){close();out+="<ul>";list="ul";}out+=`<li>${inline(t.slice(2))}</li>`;}
+    else if(/^\d+[.)]\s/.test(t)){if(list!=="ol"){close();out+="<ol>";list="ol";}out+=`<li>${inline(t.replace(/^\d+[.)]\s/,""))}</li>`;}
+    else if(t===""){close();} else {close();out+=`<p>${inline(t)}</p>`;}});
+  close(); return out;
+}
+async function ask(q){
+  q=q.trim(); if(!q) return;
+  const convo=$("convo"); const empty=$("chatEmpty"); if(empty) empty.remove();
+  convo.insertAdjacentHTML("beforeend",`<div class="q">${esc(q)}</div>`);
+  const holder=document.createElement("div"); holder.className="a";
+  holder.innerHTML='<span class="typing">Reading the Sheet, EPSS and the CISA list, applying the policy… <span id="tmr">0</span>s</span>';
+  convo.appendChild(holder); convo.scrollTop=convo.scrollHeight;
+  const t0=Date.now(); const tick=setInterval(()=>{const e=holder.querySelector("#tmr"); if(e) e.textContent=Math.round((Date.now()-t0)/1000); else clearInterval(tick);},500);
+  try{
+    const r=await api({action:"ask",question:q,history:state.history.slice(-4)},90000);
+    clearInterval(tick);
+    if(r.plan){ state.plan=r.plan; state.err=null; render(); }      // the plan as read at the moment of the question
+    if(r.error) throw new Error(r.error);
+    state.history.push({role:"user",content:q},{role:"assistant",content:r.answer});
+    const s=r.plan?r.plan.sources:null;
+    holder.innerHTML=mdToHtml(r.answer)+`<div class="foot">Data read ${s?fmtShort(r.plan.computed_at):"–"} · EPSS ${s&&s.epss.ok?esc(s.epss.date):"n/a"} · CISA list ${s&&s.kev.ok?"v"+esc(s.kev.catalog_version):"n/a"} · ${esc(r.model)} · ${r.usage.input_tokens} in / ${r.usage.output_tokens} out tokens</div>`;
+    state.usage.questions++; state.usage.inTok+=r.usage.input_tokens||0; state.usage.outTok+=r.usage.output_tokens||0; state.usage.model=r.model;
+    const u=state.usage, cost=u.inTok/1e6*0.10+u.outTok/1e6*0.50;
+    $("usageLine").textContent=`AI usage this session: ${u.questions} question(s) · ${u.inTok} input + ${u.outTok} output tokens · about $${cost.toFixed(4)} at ${u.model} list prices ($0.10 / $0.50 per million tokens)`;
+  }catch(e){
+    clearInterval(tick);
+    holder.innerHTML=`<p>Sorry, I couldn't answer just now – ${esc(e.message)}. The plan on the "This week" tab is still worked out by code from live data.</p>`;
+  }
+  convo.scrollTop=convo.scrollHeight;
+}
+
+/* ---------------- Big data tab (from the stored summary) ---------------- */
+function renderBigData(){
+  const S=state.summary, I=S.insights, h=I.hunch;
+  $("bdSource").innerHTML=`Stored summary computed once from the NVD snapshot of ${esc(S.snapshot_date)} joined to the CISA list. Rates use ${num(S.source_counts.n_flaws)} mature flaws (${esc(S.mature_rule)}); ${num(S.source_counts.n_kev)} of them are on the CISA list.`;
+  $("bdTiles").innerHTML=`
+    <div class="card tile"><div class="num">${pct(h.share_never_on_kev,1)}</div><div class="lbl">of flaws were never exploited</div><div class="hint">${num(S.source_counts.n_flaws-h.kev_flaws_mature)} of ${num(S.source_counts.n_flaws)} mature flaws never appeared on the CISA list</div></div>
+    <div class="card tile"><div class="num">${pct(h.share_of_kev_that_is_not_critical,0)}</div><div class="lbl">of exploited flaws were NOT rated Critical</div><div class="hint">${num(h.kev_flaws_mature-h.kev_flaws_that_are_critical)} of ${num(h.kev_flaws_mature)} — ranking by severity alone would miss them</div></div>
+    <div class="card tile"><div class="num">${pct(h.share_of_critical_never_on_kev,1)}</div><div class="lbl">of Critical flaws were never exploited</div><div class="hint">${num(h.critical_flaws_never_on_kev)} of ${num(h.critical_flaws_mature)} — patching every Critical first wastes slots</div></div>`;
+  const g=I.top_exploited_groups.slice(0,12), gmax=Math.max(...g.map(x=>x.kev_rate));
+  $("bdGroups").innerHTML=g.map(x=>`<div class="barrow ${x.severity_band==="Critical"?"crit":""}"><span>${esc(x.cwe_id)} · ${esc(x.severity_band)}</span><div class="b"><i style="width:${x.kev_rate/gmax*100}%"></i></div><b>${pct(x.kev_rate,1)}</b></div>`).join("")+
+    `<p class="sub" style="margin-top:8px">Threshold A = ${pct(S.threshold_a)} and Threshold B = ${S.threshold_b.toFixed(4)} are the 75th and 90th percentiles of these group rates.</p>`;
+  const br=S.band_rates, bmax=Math.max(...Object.values(br).map(x=>x.kev_rate));
+  $("bdBands").innerHTML=["Critical","High","Medium","Low"].map(k=>`<div class="barrow ${k==="Critical"?"crit":""}"><span>${k} (${num(br[k].n_flaws)})</span><div class="b"><i style="width:${br[k].kev_rate/bmax*100}%"></i></div><b>${pct(br[k].kev_rate)}</b></div>`).join("")+
+    `<p class="sub" style="margin-top:10px">Critical flaw groups rarely exploited (below Threshold A):</p>`+
+    I.critical_groups_below_threshold_a.slice(0,6).map(x=>`<div class="barrow crit"><span>${esc(x.cwe_id)} · Critical</span><span class="psub">${x.n_kev} of ${num(x.n_flaws)} exploited</span><b>${pct(x.kev_rate)}</b></div>`).join("");
+  const v=I.vendors_flaws_vs_exploited.slice().sort((a,b)=>a.rank_by_flaws-b.rank_by_flaws).slice(0,12);
+  $("bdVendors").innerHTML=`<tr><th>Vendor</th><th>Flaws</th><th>Rank</th><th>On CISA list</th><th>Rank</th></tr>`+
+    v.map(x=>`<tr><td>${esc(x.vendor)}</td><td>${num(x.n_flaws)}</td><td>${x.rank_by_flaws}</td><td>${x.n_kev}</td><td><b>${x.rank_by_kev}</b></td></tr>`).join("");
+  const w=I.weekday_pattern, wmax=Math.max(...w.map(x=>x.share_all_years)), pt=I.patch_tuesday;
+  $("bdWeek").innerHTML=w.map(x=>`<div class="barrow"><span>${esc(x.weekday)}</span><div class="b"><i style="width:${x.share_all_years/wmax*100}%"></i></div><b>${pct(x.share_all_years,1)}</b></div>`).join("")+
+    `<p class="sub" style="margin-top:10px">The 2nd Tuesday of the month (Microsoft's Patch Tuesday) is ${pct(pt.share_of_days_that_are_patch_tuesday,1)} of days, yet ${pct(pt.share_of_all_flaws_published_on_patch_tuesday,1)} of all flaws, <b>${pct(pt.share_of_kev_flaws_published_on_patch_tuesday,1)} of exploited flaws</b> and ${pct(pt.share_of_microsoft_flaws_on_patch_tuesday,1)} of Microsoft flaws are published on it. The Monday 10:00 approval falls six days later.</p>`;
+}
+
+/* ---------------- Wiring ---------------- */
+function showTab(name){
+  document.querySelectorAll(".tab").forEach(t=>t.hidden=t.id!=="tab-"+name);
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===name));
+  try{history.replaceState(null,"","#"+name);}catch(e){}
+}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+if(["week","decide","ask","bigdata"].includes(location.hash.slice(1))) showTab(location.hash.slice(1));
+$("refreshBtn").onclick=refreshAll; $("decSign").onclick=signDecision; $("decCsv").onclick=downloadLog;
+$("askForm").onsubmit=e=>{e.preventDefault();const v=$("askInput").value;$("askInput").value="";ask(v);};
+document.querySelectorAll(".quick button").forEach(b=>b.onclick=()=>{showTab("ask");ask(b.dataset.q);});
+refreshAll(); loadSummary();
+</script>
+</body>
+</html>
