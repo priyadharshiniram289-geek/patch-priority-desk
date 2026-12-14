@@ -95,8 +95,8 @@
   .logitem{background:#fafaff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13px}
   .logitem .lh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:700} .lt{color:var(--muted);font-weight:500;font-size:12px}
   .ask{padding:22px} .quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-  .quick button{border:1px solid #e0e2f5;background:#fff;border-radius:999px;padding:8px 15px;font:inherit;font-size:13.5px;cursor:pointer;color:#3730a3;font-weight:600;transition:all .15s}
-  .quick button:hover{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 6px 14px -6px rgba(124,58,237,.6)}
+  .quick button{border:1px solid #e0e2f5;background:#fff;border-radius:999px;padding:8px 15px;font:inherit;font-size:13.5px;cursor:pointer;color:#3730a3;font-weight:600;transition:box-shadow .15s}
+  .quick button:hover,.quick button:focus-visible{background-color:#4f46e5;background-image:var(--grad);color:#fff;border-color:#4f46e5;box-shadow:0 6px 14px -6px rgba(124,58,237,.6)}
   .convo{margin:4px 0 14px;display:flex;flex-direction:column;gap:14px;height:520px;overflow-y:auto;background:linear-gradient(180deg,#f7f7fe,#f2f3fb);border:1px solid var(--line);border-radius:16px;padding:18px}
   .chat-empty{margin:auto;color:var(--muted);font-size:14px;text-align:center}
   .q{align-self:flex-end;background:var(--grad);color:#fff;border-radius:16px 16px 4px 16px;padding:10px 15px;max-width:80%;box-shadow:0 6px 14px -8px rgba(124,58,237,.7)}
