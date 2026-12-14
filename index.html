@@ -114,7 +114,7 @@
   .two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
   .big3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
   .big3 .tile .num{-webkit-background-clip:text;background-clip:text;color:transparent;background-image:var(--grad);font-size:38px}
-  .barrow{display:grid;grid-template-columns:210px 1fr 74px;align-items:center;gap:8px;font-size:13px;margin-bottom:7px}
+  .barrow{display:grid;grid-template-columns:250px 1fr 74px;align-items:center;gap:8px;font-size:13px;margin-bottom:7px}
   .barrow .b{height:10px;border-radius:99px;background:#eceefa} .barrow .b i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#6366f1,#8b5cf6)}
   .barrow.crit .b i{background:var(--l2-g)}
   .srctbl{width:100%;border-collapse:collapse;font-size:13.5px}
@@ -282,6 +282,23 @@ const NICE = {"fortinet fortios":"Fortinet FortiOS","citrix netscaler_gateway":"
   "microsoft sharepoint_server":"Microsoft SharePoint Server","microsoft windows_server_2022":"Microsoft Windows Server 2022","vmware vcenter_server":"VMware vCenter Server",
   "oracle database_server":"Oracle Database Server","google chrome":"Google Chrome"};
 const pn = p => NICE[p.vendor+" "+p.product] || (p.vendor+" "+p.product).replace(/_/g," ");
+const CWE_NAMES = {
+  'CWE-20': 'improper input validation', 'CWE-22': 'path traversal (reading files outside the allowed folder)',
+  'CWE-59': 'unsafe link following', 'CWE-77': 'command injection', 'CWE-78': 'operating-system command injection',
+  'CWE-79': 'cross-site scripting', 'CWE-89': 'SQL injection', 'CWE-94': 'code injection',
+  'CWE-119': 'memory buffer error', 'CWE-125': 'out-of-bounds memory read', 'CWE-189': 'numeric errors',
+  'CWE-190': 'integer overflow', 'CWE-200': 'exposure of sensitive information',
+  'CWE-264': 'permissions and access-control errors', 'CWE-284': 'improper access control',
+  'CWE-287': 'improper authentication', 'CWE-288': 'authentication bypass through another route',
+  'CWE-306': 'missing authentication for a critical function', 'CWE-347': 'improper check of a digital signature',
+  'CWE-367': 'time-of-check / time-of-use race condition', 'CWE-399': 'resource management errors',
+  'CWE-404': 'improper release of resources', 'CWE-416': 'use after free (memory reused after release)',
+  'CWE-434': 'unrestricted upload of dangerous files', 'CWE-502': 'unsafe deserialisation of untrusted data',
+  'CWE-693': 'protection mechanism failure', 'CWE-787': 'out-of-bounds memory write',
+  'CWE-843': 'type confusion (data treated as the wrong kind of object)', 'CWE-862': 'missing authorisation',
+  'CWE-863': 'incorrect authorisation', 'CWE-918': 'server-side request forgery', 'CWE-1321': 'prototype pollution'
+};
+const cweLabel = id => CWE_NAMES[id] ? CWE_NAMES[id].replace(/ \(.*\)$/,"").replace(/^./,c=>c.toUpperCase()) : id;
 const epssPct = x => Math.round(Number(x)*100)+"%";
 // Plain-English wording for each escalation, written as the question the Head of Operations must answer.
 const ESC_Q = {"escalate: needs an extra slot (Head of Operations decides)":"Approve an extra emergency slot this week? It is actively exploited but all 3 slots are taken.",
@@ -486,12 +503,12 @@ function renderBigData(){
     <div class="card tile"><div class="num">${pct(h.share_of_kev_that_is_not_critical,0)}</div><div class="lbl">of exploited flaws were NOT rated Critical</div><div class="hint">${num(h.kev_flaws_mature-h.kev_flaws_that_are_critical)} of ${num(h.kev_flaws_mature)} — ranking by severity alone would miss them</div></div>
     <div class="card tile"><div class="num">${pct(h.share_of_critical_never_on_kev,1)}</div><div class="lbl">of Critical flaws were never exploited</div><div class="hint">${num(h.critical_flaws_never_on_kev)} of ${num(h.critical_flaws_mature)} — patching every Critical first wastes slots</div></div>`;
   const g=I.top_exploited_groups.slice(0,12), gmax=Math.max(...g.map(x=>x.kev_rate));
-  $("bdGroups").innerHTML=g.map(x=>`<div class="barrow ${x.severity_band==="Critical"?"crit":""}"><span>${esc(x.cwe_id)} · ${esc(x.severity_band)}</span><div class="b"><i style="width:${x.kev_rate/gmax*100}%"></i></div><b>${pct(x.kev_rate,1)}</b></div>`).join("")+
+  $("bdGroups").innerHTML=g.map(x=>`<div class="barrow ${x.severity_band==="Critical"?"crit":""}"><span title="${esc(x.cwe_id)}">${esc(cweLabel(x.cwe_id))} <span class="psub">· ${esc(x.severity_band)}</span></span><div class="b"><i style="width:${x.kev_rate/gmax*100}%"></i></div><b>${pct(x.kev_rate,1)}</b></div>`).join("")+
     `<p class="sub" style="margin-top:8px">Threshold A = ${pct(S.threshold_a)} and Threshold B = ${S.threshold_b.toFixed(4)} are the 75th and 90th percentiles of these group rates.</p>`;
   const br=S.band_rates, bmax=Math.max(...Object.values(br).map(x=>x.kev_rate));
   $("bdBands").innerHTML=["Critical","High","Medium","Low"].map(k=>`<div class="barrow ${k==="Critical"?"crit":""}"><span>${k} (${num(br[k].n_flaws)})</span><div class="b"><i style="width:${br[k].kev_rate/bmax*100}%"></i></div><b>${pct(br[k].kev_rate)}</b></div>`).join("")+
     `<p class="sub" style="margin-top:10px">Critical flaw groups rarely exploited (below Threshold A):</p>`+
-    I.critical_groups_below_threshold_a.slice(0,6).map(x=>`<div class="barrow crit"><span>${esc(x.cwe_id)} · Critical</span><span class="psub">${x.n_kev} of ${num(x.n_flaws)} exploited</span><b>${pct(x.kev_rate)}</b></div>`).join("");
+    I.critical_groups_below_threshold_a.slice(0,6).map(x=>`<div class="barrow crit"><span title="${esc(x.cwe_id)}">${esc(cweLabel(x.cwe_id))} <span class="psub">· Critical</span></span><span class="psub">${x.n_kev} of ${num(x.n_flaws)} exploited</span><b>${pct(x.kev_rate)}</b></div>`).join("");
   const v=I.vendors_flaws_vs_exploited.slice().sort((a,b)=>a.rank_by_flaws-b.rank_by_flaws).slice(0,12);
   $("bdVendors").innerHTML=`<tr><th>Vendor</th><th>Flaws</th><th>Rank</th><th>On CISA list</th><th>Rank</th></tr>`+
     v.map(x=>`<tr><td>${esc(x.vendor)}</td><td>${num(x.n_flaws)}</td><td>${x.rank_by_flaws}</td><td>${x.n_kev}</td><td><b>${x.rank_by_kev}</b></td></tr>`).join("");
