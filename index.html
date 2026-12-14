@@ -332,13 +332,13 @@ function render(){
   setPill(partial?"part":"live", partial?"Partly live":"Live");
   P.plan_flags.forEach(f=>b+=`<div class="banner ${/escalate/.test(f)?"err":"warn"}">⚠️ <div>${esc(f)}</div></div>`);
   const reh=P.products.filter(p=>p.rehearsal);
-  if(reh.length) b+=`<div class="banner reh">🧪 <div><b>Rehearsal values in use</b> · ${reh.map(p=>esc(pn(p))).join(", ")} ${reh.length>1?"are":"is"} using test values from the Sheet's rehearsal columns, not live data.</div></div>`;
+  if(reh.length) b+=`<div class="banner reh">🧪 <div><b>Test mode:</b> ${reh.map(p=>esc(pn(p))).join(", ")} ${reh.length>1?"use":"uses"} test values, not live data.</div></div>`;
   $("banners").innerHTML=b;
 
   [0,1,2].forEach(l=>$("n"+l).textContent=P.products.filter(p=>p.level===l).length);
   const bySlot = P.products.filter(p=>p.slot).sort((a,b)=>a.slot-b.slot);
   $("slots").innerHTML=[1,2,3].map(i=>{const p=bySlot.find(x=>x.slot===i);
-    return p?`<div class="card slot"><div class="n">Slot ${i}</div><b>${esc(pn(p))}</b><div class="why">${esc(slotWhy(p))}</div></div>`
+    return p?`<div class="card slot"><div class="n">Slot ${i}</div>${p.rehearsal?' <span class="chip reh">Test values</span>':""}<b>${esc(pn(p))}</b><div class="why">${esc(slotWhy(p))}</div></div>`
             :`<div class="card slot free"><div class="n">Slot ${i}</div><b>Free</b><div class="why">No further product qualifies.</div></div>`;}).join("");
 
   // What to do
