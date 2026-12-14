@@ -133,11 +133,11 @@
   <div class="wrap hdr">
     <div class="brand">
       <div class="logo" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></div>
-      <div><h1>Patch Priority Desk</h1><p>This week's emergency patch slots · Decision Policy v1.0 · typical Irish retail bank</p></div>
+      <div><h1>Patch Priority Desk</h1><p>This week's emergency patch slots</p></div>
     </div>
     <div class="hdr-right">
       <div class="updated"><span id="statusPill" class="pill load"><span class="dot"></span>Loading</span>
-        <b id="lastUpdated">Reading live data…</b><span id="lastUpdatedSub">Every number is read fresh from its source</span></div>
+        <b id="lastUpdated">Reading live data…</b><span id="lastUpdatedSub"></span></div>
       <button id="refreshBtn" class="btn btn-refresh" title="Read every source again now">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Refresh live data</button>
     </div>
@@ -161,7 +161,6 @@
     </div></section>
     <section>
       <h2>The 3 emergency slots</h2>
-      <p class="sub">Policy rule 6: three slots a week, one product each. Flaws on the CISA known-exploited list first, then the highest EPSS.</p>
       <div class="slots" id="slots"></div>
     </section>
     <section><div class="card panel">
@@ -170,7 +169,7 @@
     </div></section>
     <section><div class="card panel">
       <h2>All 8 products at a glance</h2>
-      <p class="sub">Only the flaws in each product's <code>open_cves</code> cell are judged. History = exploitation rate of the flaw's group (flaw type × severity) in 305,101 mature NVD flaws. EPSS = a model's estimate of the chance of exploitation in the next 30 days.</p>
+      <p class="sub">Only the flaws in each product's <code>open_cves</code> cell are judged. History = exploitation rate of the flaw's group (flaw type × severity) in 305,101 mature NVD flaws. EPSS = a model's estimate of the chance of exploitation in the next 30 days. "Actively exploited" = on the CISA known-exploited list.</p>
       <div style="overflow-x:auto"><table class="glance" id="glance"></table></div>
       <p class="sub" id="srcline" style="margin-top:12px"></p>
     </div></section>
@@ -245,7 +244,7 @@
   Flaw history: <a href="https://nvd.nist.gov/vuln/data-feeds" target="_blank" rel="noopener">NIST National Vulnerability Database</a> (public domain) ·
   Exploited list: <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener">CISA Known Exploited Vulnerabilities Catalog</a> ·
   EPSS: <a href="https://www.first.org/epss/" target="_blank" rel="noopener">FIRST.org Exploit Prediction Scoring System</a><br>
-  Bank Sheet values are fictional. The open_cves backlog is illustrative: the CVE IDs and EPSS values are real, but the products and flaws were chosen so each policy rule is exercised. · BDAIB Final Project
+  Bank Sheet values are fictional. The open_cves backlog is illustrative: the CVE IDs and EPSS values are real, but the products and flaws were chosen so each policy rule is exercised. · Decision Policy v1.0 · BDAIB Final Project
 </footer>
 
 <script>
@@ -317,12 +316,11 @@ function render(){
   if(!P){ $("banners").innerHTML=b; setPill("part","Not live"); $("lastUpdated").textContent="Not read"; return; }
   const partial = P.plan_flags.length>0;
   $("lastUpdated").textContent="Last updated "+fmtTime(P.computed_at);
-  $("lastUpdatedSub").textContent= partial ? "Some sources could not be read – see notes below" : "Sheet, EPSS and CISA list read live just now";
+  $("lastUpdatedSub").textContent= partial ? "Some sources could not be read – see notes below" : "";
   setPill(partial?"part":"live", partial?"Partly live":"Live");
   P.plan_flags.forEach(f=>b+=`<div class="banner ${/escalate/.test(f)?"err":"warn"}">⚠️ <div>${esc(f)}</div></div>`);
   const reh=P.products.filter(p=>p.rehearsal);
   if(reh.length) b+=`<div class="banner reh">🧪 <div><b>Rehearsal values in use</b> · ${reh.map(p=>esc(pn(p))).join(", ")} ${reh.length>1?"are":"is"} using test values from the Sheet's rehearsal columns, not live data.</div></div>`;
-  b+=`<div class="banner info">ℹ️ <div>Bank settings in the Sheet are fictional. <b>The open_cves backlog is illustrative:</b> the CVE IDs and EPSS values are real, but the products and flaws were chosen so each policy rule is exercised.</div></div>`;
   $("banners").innerHTML=b;
 
   [0,1,2].forEach(l=>$("n"+l).textContent=P.products.filter(p=>p.level===l).length);
@@ -375,7 +373,7 @@ function render(){
 }
 function slotWhy(p){
   const k=p.flaws.filter(f=>f.on_kev);
-  return (k.length?"Actively exploited (CISA list)"+(p.ransomware?" · used in ransomware":""):"Moved up by the model estimate")+` · model estimate ${epssPct(p.max_epss)} chance of attack in 30 days${p.internet_facing?" · internet-facing":""}`;
+  return (k.length?"Actively exploited"+(p.ransomware?" · used in ransomware":""):"Moved up by the model estimate")+` · model estimate ${epssPct(p.max_epss)} chance of attack in 30 days${p.internet_facing?" · internet-facing":""}`;
 }
 
 /* ---------------- Decide & sign (policy rule 1) ---------------- */
