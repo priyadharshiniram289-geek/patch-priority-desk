@@ -123,6 +123,15 @@
   .ok{color:var(--l0);font-weight:700} .bad{color:var(--l2);font-weight:700}
   .limitbox{background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:12px 14px;margin-top:14px;font-size:13.5px;color:#78350f}
   .limitbox b{color:#92400e}
+  .sig{display:inline-block;font-weight:800;font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;border-radius:999px}
+  .sig.hi{background:var(--l2-bg);color:var(--l2)} .sig.lo{background:var(--l0-bg);color:var(--l0)}
+  .escnote{margin-top:6px;font-size:12.5px;font-weight:700;color:var(--esc)}
+  .linkbtn{display:block;margin-top:8px;border:0;background:none;padding:0;font:inherit;font-size:13px;font-weight:600;color:var(--teal);cursor:pointer}
+  tr.detail td{background:#fafaff;border-left:5px solid #e0e2f5 !important} .detbox{padding:4px 4px 8px} .dettitle{font-weight:700;margin-bottom:8px}
+  .mini{border-collapse:collapse;font-size:12.5px;margin-bottom:8px;width:100%} .mini th{text-align:left;color:var(--muted);font-weight:600;padding:5px 8px;border-bottom:1px solid var(--line)} .mini td{padding:5px 8px;border-bottom:1px solid #f0f1f8}
+  .detbox ol{margin:6px 0;padding-left:18px;font-size:12.5px;color:#3f4468}
+  .legend{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 14px} .legend>span{background:#f7f7fd;border:1px solid #eeeff8;border-radius:12px;padding:10px 12px;font-size:12.5px;color:#4b5072}
+  @media (max-width:860px){.legend{grid-template-columns:1fr}}
   footer{color:var(--muted);font-size:12.5px;text-align:center;padding:10px 0 34px}
   footer .disc{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 18px;color:var(--ink);font-weight:700;margin-bottom:10px;box-shadow:var(--shadow)}
   @media (max-width:860px){.tiles,.slots,.two,.big3{grid-template-columns:1fr} .barrow{grid-template-columns:130px 1fr 60px} .brand h1{font-size:24px}}
@@ -169,7 +178,10 @@
     </div></section>
     <section><div class="card panel">
       <h2>All 8 products at a glance</h2>
-      <p class="sub">Only the flaws in each product's <code>open_cves</code> cell are judged. History = exploitation rate of the flaw's group (flaw type × severity) in 305,101 mature NVD flaws. EPSS = a model's estimate of the chance of exploitation in the next 30 days. "Actively exploited" = on the CISA known-exploited list.</p>
+      <p class="sub">How each product was judged. Click <b>Show details</b> on any row for the flaw-by-flaw working and sources.</p>
+      <div class="legend"><span><b>Actively exploited</b> – attackers are already using a flaw in this product (CISA known-exploited list). This puts it in an emergency slot.</span>
+        <span><b>Past attacks on similar flaws</b> – share of past flaws of the same type and severity that were attacked. <i>High</i> = <span id="lgA">0.80%</span> or more (top quarter): patch next cycle.</span>
+        <span><b>Chance of attack</b> – a model's estimate (FIRST.org EPSS) for the next 30 days. <i>High</i> = above <span id="lgB">1.8%</span> (top tenth): moves the product up one level.</span></div>
       <div style="overflow-x:auto"><table class="glance" id="glance"></table></div>
       <p class="sub" id="srcline" style="margin-top:12px"></p>
     </div></section>
@@ -336,32 +348,43 @@ function render(){
   bySlot.forEach(p=>todo+=`<div class="act a2"><span class="tag">Slot ${p.slot}</span><div>${name(p)} <span class="psub">${esc(p.product_type)}</span><div class="what">${esc(slotWhy(p))}</div></div></div>`);
   P.products.filter(p=>p.level===1 && !p.flags.some(f=>/^escalate/.test(f))).forEach(p=>todo+=`<div class="act a1"><span class="tag">Next cycle</span><div>${name(p)}<div class="what">Not actively exploited · patch in the normal monthly window${p.flaws.some(f=>f.on_kev)?"":p.max_epss>P.thresholds.b?` · model estimate ${epssPct(p.max_epss)} is above the watch level`:""}</div></div></div>`);
   const mon=P.products.filter(p=>p.level===0);
-  if(mon.length) todo+=`<div class="act a0"><span class="tag">Monitor</span><div><b>${mon.map(p=>esc(pn(p))).join(", ")}</b><div class="what">No action this week.${mon.filter(p=>/^hold/i.test(p.notes||"")).map(p=>` ${esc(pn(p))} is on hold: ${esc(String(p.notes).replace(/^hold:\s*/i,""))}.`).join("")}</div></div></div>`;
+  if(mon.length) todo+=`<div class="act a0"><span class="tag">Monitor</span><div><b>${mon.map(p=>esc(pn(p))).join(", ")}</b><div class="what">No action this week.${mon.filter(p=>/^\s*hold:/i.test(p.notes||"")).map(p=>` ${esc(pn(p))} is on hold: ${esc(String(p.notes).replace(/^\s*hold:\s*/i,""))}.`).join("")}</div></div></div>`;
   $("todo").innerHTML=todo;
 
-  // At a glance
+  // At a glance: plain-English signals for the reader; the full technical working sits in a hidden detail row per product.
   const A=P.thresholds.a, B=P.thresholds.b;
-  $("glance").innerHTML=`<tr><th>Product</th><th>Recommendation</th><th>Open flaws (live)</th><th>History vs A</th><th>EPSS vs B</th><th>Sheet settings &amp; note</th></tr>`+
-    P.products.map(p=>{
-      const flaws=p.flaws.map(f=>`<div class="flaw"><b>${esc(f.cve)}</b> · ${esc(f.cwe||"?")} × ${esc(f.severity||"?")}${f.cvss!=null?" ("+f.cvss+")":""}<br>
-        history ${pct(f.history_rate)}${/fallback|not in/.test(f.rate_basis)?' <span class="psub">(band rate)</span>':""} · EPSS ${f.epss_used!=null?Number(f.epss_used).toFixed(4):"–"}${/REHEARSAL/.test(f.epss_source)?' <span class="chip reh">rehearsal</span>':""}
-        ${f.on_kev?`<br><span class="k">On CISA list since ${esc(f.kev_date_added)}</span>${f.kev_ransomware?' <span class="chip rans">ransomware</span>':""}`:""}</div>`).join("");
-      const hist = p.history_rate==null?"–":`<span class="${p.history_rate>=A?"over":"under"}">${pct(p.history_rate)}</span> ${p.history_rate>=A?"≥":"<"} ${pct(A)}`;
-      const ep = `<span class="${p.max_epss>B?"over":"under"}">${Number(p.max_epss).toFixed(4)}</span> ${p.max_epss>B?">":"≤"} ${B.toFixed(4)}`;
-      const chips=[p.internet_facing?'<span class="chip">internet-facing</span>':'<span class="chip">internal</span>',
-        p.change_freeze?`<span class="chip esc">change freeze${/REHEARSAL/.test(p.freeze_source)?" (rehearsal)":""}</span>`:"",
-        ...p.flags.map(f=>`<span class="chip ${/^escalate/.test(f)?"esc":""}">${esc(f)}</span>`)].join("");
+  const pc = x => { const v=Number(x)*100; return (v>0&&v<10?v.toFixed(1):Math.round(v))+"%"; };
+  const sig = (on,txt) => `<span class="sig ${on?"hi":"lo"}">${on?"High":"Low"}</span><div class="psub">${txt}</div>`;
+  const ESC_SHORT = {"escalate: needs an extra slot (Head of Operations decides)":"Your decision: extra slot?","escalate: freeze exception needed":"Your decision: freeze exception?",
+    "escalate: hold on an actively exploited flaw":"Your decision: confirm hold?","escalate: CISA list unavailable":"CISA list unavailable"};
+  $("glance").innerHTML=`<tr><th>Product</th><th>Recommendation</th><th>Actively exploited?</th><th>Past attacks on similar flaws</th><th>Chance of attack (model estimate)</th><th>Bank notes</th></tr>`+
+    P.products.map((p,i)=>{
+      const kev=p.flaws.some(f=>f.on_kev);
+      const escs=p.flags.filter(f=>/^escalate/.test(f)).map(f=>`<div class="escnote">${esc(ESC_SHORT[f]||f)}</div>`).join("");
+      const hold=/^\s*hold:/i.test(p.notes||"");
+      const flaws=p.flaws.map(f=>`<tr><td><b>${esc(f.cve)}</b></td><td>${esc(f.cwe||"?")} × ${esc(f.severity||"?")}${f.cvss!=null?" ("+f.cvss+")":""}</td>
+        <td>${pct(f.history_rate)}${/fallback|not in/.test(f.rate_basis)?" (severity-band rate)":""}</td>
+        <td>${f.epss_used!=null?Number(f.epss_used).toFixed(4):"–"}${/REHEARSAL/.test(f.epss_source)?' <span class="chip reh">rehearsal</span>':""}</td>
+        <td>${f.on_kev?`Yes, since ${esc(f.kev_date_added)}${f.kev_ransomware?" · ransomware":""}`:"No"}</td></tr>`).join("");
       return `<tr class="l${p.level}">
-        <td><div class="pname">${esc(pn(p))}</div><div class="psub">${esc(p.product_id)} · ${esc(p.product_type)}</div>
-          ${p.history_product?`<div class="psub" style="margin-top:6px">All-time: ${num(p.history_product.n_flaws)} flaws, ${p.history_product.n_kev} on CISA list</div>`:""}</td>
-        <td><span class="badge">${esc(p.level_name)}</span>${p.slot?`<div class="psub" style="margin-top:6px">Slot ${p.slot}</div>`:p.rank?`<div class="psub" style="margin-top:6px">Ranked ${p.rank}</div>`:""}
-          <details class="work"><summary>Show working</summary><ol>${p.reasons.map(r=>`<li>${esc(r)}</li>`).join("")}</ol></details></td>
-        <td style="min-width:260px">${flaws||"–"}</td>
-        <td class="cmp">${hist}</td><td class="cmp">${ep}</td>
-        <td><div class="chips">${chips}</div>${p.notes?`<div class="note">${/^hold/.test(p.note_effect)?"⏸ ":"📝 "}${esc(p.notes)}<br><span class="psub">${esc(p.note_effect)}</span></div>`:""}</td></tr>`;
+        <td><div class="pname">${esc(pn(p))}</div><div class="psub">${esc(p.product_type.charAt(0).toUpperCase()+p.product_type.slice(1))}</div></td>
+        <td><span class="badge">${esc(p.level_name)}</span>${p.slot?`<div class="psub" style="margin-top:6px">Emergency slot ${p.slot}</div>`:""}${escs}
+          <button class="linkbtn" onclick="toggleRow(${i},this)">Show details ▾</button></td>
+        <td>${kev?`<span class="sig hi">Yes</span><div class="psub">${p.ransomware?"Used in ransomware":"Attacks seen"}</div>`:`<span class="sig lo">No</span>`}</td>
+        <td>${p.history_rate==null?"–":sig(p.history_rate>=A,`${pc(p.history_rate)} of similar flaws were attacked`)}</td>
+        <td>${sig(p.max_epss>B,`${pc(p.max_epss)} in the next 30 days${p.rehearsal&&p.flaws.some(f=>/REHEARSAL/.test(f.epss_source))?" (rehearsal value)":""}`)}</td>
+        <td><div class="chips">${p.internet_facing?'<span class="chip">Internet-facing</span>':'<span class="chip">Internal</span>'}${p.change_freeze?`<span class="chip esc">Change freeze${/REHEARSAL/.test(p.freeze_source)?" (rehearsal)":""}</span>`:""}${hold?'<span class="chip hold">On hold</span>':""}</div>
+          ${p.notes?`<div class="note">${esc(hold?String(p.notes).replace(/^\s*hold:\s*/i,""):p.notes)}${hold?'<div class="psub">Hold moves the product down one level.</div>':""}</div>`:""}</td></tr>
+      <tr class="detail" id="det${i}" hidden><td colspan="6"><div class="detbox">
+        <div class="dettitle">Technical working for ${esc(pn(p))} <span class="psub">(Sheet row ${esc(p.product_id)} · NVD name ${esc(p.vendor+":"+p.product)})</span></div>
+        <table class="mini"><tr><th>Open flaw</th><th>Flaw type × severity (score)</th><th>Past attack rate of this type</th><th>EPSS (model estimate)</th><th>On CISA list</th></tr>${flaws}</table>
+        <ol>${p.reasons.map(r=>`<li>${esc(r)}</li>`).join("")}</ol>
+        ${p.history_product?`<div class="psub">This product's full history in NVD: ${num(p.history_product.n_flaws)} flaws, ${p.history_product.n_kev} of them on the CISA list.</div>`:""}
+      </div></td></tr>`;
     }).join("");
+  $("lgA").textContent=pct(A); $("lgB").textContent=(B*100).toFixed(1)+"%";
   const s=P.sources;
-  $("srcline").innerHTML=`Sheet read ${fmtShort(s.sheet.read_at)} · EPSS ${s.epss.ok?"for "+esc(s.epss.date)+", read "+fmtShort(s.epss.read_at):"<b>not available</b>"} · CISA list ${s.kev.ok?"v"+esc(s.kev.catalog_version)+", read "+fmtShort(s.kev.read_at):"<b>not available</b>"} · History: NVD snapshot ${esc(s.summary.snapshot_date)} · Threshold A ${pct(A)} (75th percentile of flaw-group rates) · Threshold B ${B.toFixed(4)} (90th percentile)`;
+  $("srcline").innerHTML=`Sources: bank Sheet (read ${fmtShort(s.sheet.read_at)}) · CISA list ${s.kev.ok?"v"+esc(s.kev.catalog_version)+" (read "+fmtShort(s.kev.read_at)+")":"<b>not available</b>"} · FIRST.org EPSS ${s.epss.ok?"for "+esc(s.epss.date):"<b>not available</b>"} · attack history from the NVD snapshot of ${esc(s.summary.snapshot_date)}. Full read times in the audit section below.`;
 
   // Audit table
   $("srcTbl").innerHTML=`<tr><th>Source</th><th>Status</th><th>Read at (Dublin)</th><th>What it gives</th></tr>
@@ -371,6 +394,7 @@ function render(){
     <tr><td>Stored summary (tool_summary.json)</td><td class="ok">Stored</td><td>${fmtTime(s.summary.read_at)}</td><td>Computed once from the NVD snapshot of ${esc(s.summary.snapshot_date)}: ${num(s.summary.counts.n_flaws)} mature flaws, ${num(s.summary.counts.n_kev)} on CISA list, ${s.summary.counts.n_groups_kept} flaw groups kept</td></tr>`;
   renderDecision();
 }
+function toggleRow(i,btn){const r=$("det"+i);r.hidden=!r.hidden;btn.textContent=r.hidden?"Show details ▾":"Hide details ▴";}
 function slotWhy(p){
   const k=p.flaws.filter(f=>f.on_kev);
   return (k.length?"Actively exploited"+(p.ransomware?" · used in ransomware":""):"Moved up by the model estimate")+` · model estimate ${epssPct(p.max_epss)} chance of attack in 30 days${p.internet_facing?" · internet-facing":""}`;
